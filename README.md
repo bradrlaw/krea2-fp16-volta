@@ -94,6 +94,34 @@ zero, loss scaling isn't active: check that the patch is applied and `train.dtyp
 - The fp32 residual stream costs a little VRAM (checkpointed block inputs are fp32) and ~10% of the
   fp16 step time; it's exact, unlike clamping with `nan_to_num`.
 
+## Reporting results
+
+So far these numbers come from one machine. Reports from other cards, especially Turing (RTX 20xx,
+T4, Quadro RTX) and other V100 setups, are very welcome, whether the patch helped or not. Please
+[open a "Results report" issue](https://github.com/bradrlaw/krea2-fp16-volta/issues/new?template=results.yml) with:
+
+- **Hardware and software:** GPU model and VRAM, driver, torch + CUDA version, ai-toolkit commit
+  (`git -C ai-toolkit rev-parse --short HEAD`), and this repo's commit.
+- **Job settings:** base model (Raw or Turbo + adapter), resolution buckets, rank, batch size,
+  quantization, optimizer, `low_vram` / gradient checkpointing. Attaching the job config is easiest
+  (remove dataset paths and trigger words you'd rather not share).
+- **Speed:** real step times for fp16 + patch, and if you can, the same job in bf16 and/or stock
+  fp16. Use [tools/step_times.py](tools/step_times.py) on the run's output folder rather than tqdm's
+  `s/it`, which is a smoothed rate:
+
+  ```bash
+  python tools/step_times.py ai-toolkit/output/my_lora
+  ```
+
+  Short runs (50–100 steps) are fine on a single bucket size. With mixed buckets, step times
+  depend on which sizes came up, so compare full runs (or at least the same steps of both).
+- **Learning:** [tools/lora_stats.py](tools/lora_stats.py) output for a mid-run checkpoint and the
+  final one (and the bf16 run's, if you have it).
+- **Problems:** NaN/inf steps, out-of-memory errors, how often the log shows the loss scale backing
+  off, and whether `--check` reports the patch as applied.
+- **Quality (optional):** whether samples look like a bf16 run's. Describe them; only attach images
+  you're happy to make public.
+
 ## Credits
 
 - [ostris/ai-toolkit](https://github.com/ostris/ai-toolkit) (MIT), which this patches.

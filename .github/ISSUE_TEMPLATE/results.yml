@@ -1,0 +1,58 @@
+name: Results report
+description: Share speed / learning results from running the patch (good or bad).
+title: "[results] <GPU> <model> <resolution>"
+labels: ["results"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing. Reports from any card are useful, including "it didn't help" and failures.
+        Only paste what you're happy to make public (remove dataset paths, trigger words, image links).
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU
+      description: Model, VRAM, and how many were used.
+      placeholder: "Tesla V100-PCIE-32GB x1"
+    validations:
+      required: true
+  - type: input
+    id: software
+    attributes:
+      label: Software
+      description: Driver, torch + CUDA, ai-toolkit commit (`git -C ai-toolkit rev-parse --short HEAD`), this repo's commit.
+      placeholder: "driver 580, torch 2.6.0+cu124, ai-toolkit 8aec173, krea2-fp16-volta 4ec449a"
+    validations:
+      required: true
+  - type: textarea
+    id: job
+    attributes:
+      label: Job settings
+      description: Base model (Raw / Turbo + adapter), buckets, rank, batch, quantization, optimizer, low_vram, gradient checkpointing. Or paste the job config.
+      render: yaml
+    validations:
+      required: true
+  - type: textarea
+    id: speed
+    attributes:
+      label: Speed (tools/step_times.py output)
+      description: fp16 + patch, and bf16 and/or stock fp16 for the same job if you ran them. Say which output is which.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: learning
+    attributes:
+      label: Learning (tools/lora_stats.py output)
+      description: A mid-run checkpoint and the final one; the bf16 run's too if you have it.
+      render: text
+  - type: textarea
+    id: problems
+    attributes:
+      label: Problems
+      description: NaN/inf steps, out-of-memory, how often the loss scale backed off, `--check` result, anything odd in the log.
+  - type: textarea
+    id: quality
+    attributes:
+      label: Quality (optional)
+      description: Do samples look like a bf16 run's? Describe them; only attach images you're happy to make public.
