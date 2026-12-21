@@ -1,7 +1,7 @@
 # krea2-fp16-volta
 
 Train **Krea 2** LoRAs with [ostris/ai-toolkit](https://github.com/ostris/ai-toolkit) in **fp16** on
-GPUs without fast bf16 — tested on the **Tesla V100 32 GB** (Volta, sm_70) — about **2.7–3.8× faster
+GPUs without fast bf16 — tested on the **Tesla V100 32 GB** (Volta, sm_70) — about **2.7–4.6× faster
 than bf16**, with LoRAs that learn as well as bf16 ones.
 
 One script patches two files in an ai-toolkit checkout. It's idempotent and changes nothing for bf16
@@ -29,10 +29,13 @@ and text encoder, `low_vram`, adamw8bit, gradient checkpointing, batch 1.
 
 | Job | bf16 (stock) | fp16 (stock) | fp16 + this patch |
 |---|---|---|---|
-| Krea 2 Turbo + ostris training adapter, 512/768 buckets | 14.8 s/step | 4.48 s/step, 6/40 steps NaN | **3.9–4.0 s/step**, 0 NaN |
-| — same, full 3000-step run | ~15 h | — | **3 h 17 min** |
+| Krea 2 Turbo + ostris training adapter, 512/768 buckets (20–40-step benchmark) | 14.8 s/step | 4.48 s/step, 6/40 steps NaN | **3.9–4.0 s/step**, 0 NaN |
+| — same, full 3000-step run (mean step / total step time) | 18.3 s/step / 15.1 h | — | **3.9 s/step / 3 h 16 min** (4.6×) |
 | Krea 2 Raw, 1024 bucket, EMA, loss masks | ~24.5 s/step, then **out of memory** after 7 steps | — | **9.0–9.4 s/step**, ~25.7 GB peak |
 | — same, full 2000-step run | doesn't fit in 32 GB | — | **5 h 10 min**, 0 NaN |
+
+Step times are bimodal with a 512/768 bucket mix (bf16: ~12 s at 512, ~25 s at 768), so short
+benchmarks understate the full-run gap. Totals exclude sample generation.
 
 Over full 3000-step runs, the fp16 LoRA grew like the bf16 one, in the same blocks (median `|B|`
 1.33 vs 1.37, max `|B·A|` 13.7 vs 13.1, both peaking in block 11). Identity LoRAs trained with the

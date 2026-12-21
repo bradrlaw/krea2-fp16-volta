@@ -79,14 +79,18 @@ Peak VRAM with the full patch: ~24.8 GB.
 
 Full 3000-step runs, same config (median `|B|` / median `|B·A|` / max `|B·A|`, top block):
 
-| Run | Step 1500 | Step 3000 | Wall time |
+| Run | Step 1500 | Step 3000 | Time in training steps |
 |---|---|---|---|
-| bf16 (stock) | 0.92 / 0.68 / 7.1 (block 11) | 1.37 / 1.14 / 13.1 (block 11) | ~15 h |
-| fp16, fixes 1–3 | 0.96 / 0.70 / 7.1 (block 11) | 1.33 / 1.15 / 13.7 (block 11) | **3 h 17 min** |
+| bf16 (stock) | 0.92 / 0.68 / 7.1 (block 11) | 1.37 / 1.14 / 13.1 (block 11) | 15.1 h (mean 18.3 s/step) |
+| fp16, fixes 1–3 | 0.96 / 0.70 / 7.1 (block 11) | 1.33 / 1.15 / 13.7 (block 11) | **3 h 16 min** (mean 3.9 s/step) |
 
 The fp16 run had 0 NaN steps. The loss scale grew from 2^16 to 2^20 and settled around 2^18–2^19,
-with a few overflow back-offs. Training alone averaged ~3.3 s/step, plus ~80 s per 4-image sample
-round.
+with a few overflow back-offs.
+
+Step times come from each run's per-step timestamps (`loss_log.db`) and exclude sample rounds
+(bf16 1.3 h, fp16 0.27 h) and one pause. They are bimodal: bf16 median 12.4 s (p10/p90 12.2/25.3),
+fp16 median 2.8 s (p10/p90 2.7/5.3), because 768 px steps cost about twice as much as 512 px
+steps. That's why the full-run ratio (4.6×) is larger than the short benchmark's (3.7×).
 
 ### Krea 2 Raw at 1024
 
