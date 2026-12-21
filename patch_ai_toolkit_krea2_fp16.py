@@ -133,11 +133,12 @@ MMDIT_EDITS = [
 SDTRAINER_EDITS = [
     (
         "        self.cached_blank_embeds: Optional[PromptEmbeds] = None\n",
-        f"        {MARKER}: dynamic loss scaling for fp16 training. The LoRA\n"
-        "        # params are fp32, but activation grads through the fp16 model underflow without it.\n"
-        "        self._fp16_scaler = None\n"
+        f"        {MARKER}: dynamic loss scaling, only enabled for fp16.\n"
+        "        # Trained params are fp32, but the activation grads that reach them through an fp16\n"
+        "        # model underflow without it.\n"
+        "        self.grad_scaler = None\n"
         "        if self.train_config.dtype in (\"fp16\", \"float16\"):\n"
-        "            self._fp16_scaler = torch.amp.GradScaler(\"cuda\", init_scale=2.0 ** 16, growth_interval=500)\n"
+        "            self.grad_scaler = torch.amp.GradScaler(\"cuda\", init_scale=2.0 ** 16, growth_interval=500)\n"
         "\n"
         "        self.cached_blank_embeds: Optional[PromptEmbeds] = None\n",
         1,
@@ -145,8 +146,8 @@ SDTRAINER_EDITS = [
     (
         "    def hook_train_loop(self",
         f"    {MARKER}\n"
-        "    def _fp16_scale_loss(self, loss):\n"
-        "        scaler = getattr(self, \"_fp16_scaler\", None)\n"
+        "    def _grad_scale_loss(self, loss):\n"
+        "        scaler = getattr(self, \"grad_scaler\", None)\n"
         "        return scaler.scale(loss) if scaler is not None else loss\n"
         "\n"
         "    def hook_train_loop(self",
@@ -154,31 +155,31 @@ SDTRAINER_EDITS = [
     ),
     (
         "self.accelerator.backward(loss * accum_scale if accum_scale != 1.0 else loss)",
-        "self.accelerator.backward(self._fp16_scale_loss(loss * accum_scale if accum_scale != 1.0 else loss))",
+        "self.accelerator.backward(self._grad_scale_loss(loss * accum_scale if accum_scale != 1.0 else loss))",
         2,
     ),
     (
         "        self.accelerator.backward(loss)\n",
-        "        self.accelerator.backward(self._fp16_scale_loss(loss))\n",
+        "        self.accelerator.backward(self._grad_scale_loss(loss))\n",
         1,
     ),
     (
         "            sync_grad_transfers()\n",
         "            sync_grad_transfers()\n"
-        f"            {MARKER}: unscale before clipping (skips the step on inf/nan)\n"
-        "            if self._fp16_scaler is not None:\n"
-        "                self._fp16_scaler.unscale_(self.optimizer)\n",
+        f"            {MARKER}: unscale before clipping; grad_scaler.step() skips inf/nan steps\n"
+        "            if self.grad_scaler is not None:\n"
+        "                self.grad_scaler.unscale_(self.optimizer)\n",
         1,
     ),
     (
         "                self.optimizer.step()\n",
-        "                if self._fp16_scaler is not None:\n"
-        "                    old_scale = self._fp16_scaler.get_scale()\n"
-        "                    self._fp16_scaler.step(self.optimizer)\n"
-        "                    self._fp16_scaler.update()\n"
-        "                    new_scale = self._fp16_scaler.get_scale()\n"
+        "                if self.grad_scaler is not None:\n"
+        "                    old_scale = self.grad_scaler.get_scale()\n"
+        "                    self.grad_scaler.step(self.optimizer)\n"
+        "                    self.grad_scaler.update()\n"
+        "                    new_scale = self.grad_scaler.get_scale()\n"
         "                    if new_scale != old_scale:\n"
-        "                        print_acc(f\"[krea2-fp16-volta] fp16 loss scale {old_scale:g} -> {new_scale:g}\"\n"
+        "                        print_acc(f\"[krea2-fp16-volta] loss scale {old_scale:g} -> {new_scale:g}\"\n"
         "                                  + (\" (step skipped: inf/nan grads)\" if new_scale < old_scale else \"\"))\n"
         "                else:\n"
         "                    self.optimizer.step()\n",

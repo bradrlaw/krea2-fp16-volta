@@ -67,7 +67,7 @@ config editor: the simple form's "Data Type" field is the dtype the LoRA is *sav
 training dtype. A full example (Raw, 1024, rank 32) is in
 [examples/krea2_raw_fp16_1024.yaml](examples/krea2_raw_fp16_1024.yaml).
 
-The log shows loss-scale changes as `[krea2-fp16-volta] fp16 loss scale ...`. The scale typically
+The log shows loss-scale changes as `[krea2-fp16-volta] loss scale ...`. The scale typically
 climbs from 2^16 to 2^18–2^20 and backs off now and then on an overflow; that's normal.
 
 ## How to check that it's learning

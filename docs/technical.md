@@ -49,7 +49,7 @@ Test system: Tesla V100-PCIE-32GB (sm_70), Python 3.12, torch 2.6.0+cu124, cuDNN
    `torch.amp.GradScaler("cuda", init_scale=2**16, growth_interval=500)` scales the loss for every
    `accelerator.backward`, unscales the fp32 grads before gradient clipping, skips a step whose
    grads overflow (`scaler.step`) and then updates the scale. Scale changes are logged as
-   `[krea2-fp16-volta] fp16 loss scale ...`.
+   `[krea2-fp16-volta] loss scale ...`.
 
 bf16 and fp32 jobs, and fp16 on sm_80+ cards (for 1–2), keep the stock code paths. A unit test
 found the patched block and `LastLayer` bit-identical to stock in bf16 (forward and gradient).
