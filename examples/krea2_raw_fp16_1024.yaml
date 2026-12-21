@@ -1,0 +1,74 @@
+# Krea 2 character LoRA, Raw base, 1024 px, fp16 on a 32 GB V100.
+# This is the config the 1024 numbers in the README were measured with (names and paths changed).
+# Needs patch_ai_toolkit_krea2_fp16.py applied: without it, fp16 has NaN steps and the LoRA
+# barely learns (see README).
+job: extension
+config:
+  name: my_character_krea2_fp16
+  process:
+    - type: diffusion_trainer
+      training_folder: output
+      device: cuda
+      trigger_word: p3rs0n
+      performance_log_every: 10
+      network:
+        type: lora
+        linear: 32
+        linear_alpha: 32
+      save:
+        dtype: bf16          # dtype of the saved LoRA file, not the training dtype
+        save_every: 250
+        max_step_saves_to_keep: 8
+        save_format: diffusers
+        push_to_hub: false
+      datasets:
+        - folder_path: /path/to/dataset          # images + same-name .txt captions
+          # mask_path: /path/to/masks            # optional: same-name B/W PNGs, white = learn
+          caption_ext: txt
+          caption_dropout_rate: 0.05
+          cache_latents_to_disk: false
+          resolution: [1024]
+          num_repeats: 1
+      train:
+        dtype: fp16          # <- the training dtype (UI: Advanced config editor)
+        batch_size: 1
+        steps: 2000
+        gradient_accumulation: 1
+        train_unet: true
+        train_text_encoder: false
+        gradient_checkpointing: true
+        noise_scheduler: flowmatch
+        optimizer: adamw8bit
+        optimizer_params:
+          weight_decay: 0.0001
+        lr: 0.0002
+        timestep_type: linear
+        content_or_style: balanced
+        ema_config:
+          use_ema: true
+          ema_decay: 0.99
+      model:
+        name_or_path: krea/Krea-2-Raw   # or a local raw .safetensors file
+        arch: krea2
+        quantize: true
+        qtype: qfloat8
+        quantize_te: true
+        qtype_te: qfloat8
+        low_vram: true
+        # model_kwargs:
+        #   text_encoder_path: /path/to/another/Qwen3-VL-4B   # optional text encoder swap
+      sample:
+        sampler: flowmatch
+        sample_every: 250
+        width: 1024
+        height: 1024
+        samples:
+          - prompt: "p3rs0n, a woman reading in a cafe, window light, candid photo"
+          - prompt: "p3rs0n, a woman hiking on a mountain trail, full body, overcast"
+        seed: 42
+        walk_seed: true
+        guidance_scale: 4
+        sample_steps: 28
+meta:
+  name: my_character_krea2_fp16
+  version: "1.0"
