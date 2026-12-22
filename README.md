@@ -56,6 +56,9 @@ python3 krea2-fp16-volta/patch_ai_toolkit_krea2_fp16.py ai-toolkit
 - If an ai-toolkit update moves the code the patch anchors on, the script changes nothing and exits 2.
   Re-run it after every `git pull` of ai-toolkit.
 - Undo: `git -C ai-toolkit checkout -- extensions_built_in/diffusion_models/krea2/src/mmdit.py extensions_built_in/sd_trainer/SDTrainer.py`
+- Updating to a newer version of this patch: run the undo command, then the patch again (an
+  already-patched file is left as it is). 2026-12-22: a step whose loss is NaN no longer crashes
+  the job; it is skipped.
 
 Requires torch ≥ 2.3 (`torch.amp.GradScaler("cuda")`). Restart the ai-toolkit UI/worker after
 patching so jobs load the new code.
